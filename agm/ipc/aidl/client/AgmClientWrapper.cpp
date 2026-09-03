@@ -1,6 +1,6 @@
 /*
- * Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
- * SPDX-License-Identifier: BSD-3-Clause-Clear
+*  Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+*  SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
 #define LOG_TAG "AgmIpc::Client"
@@ -220,7 +220,7 @@ int agm_session_suspend(uint64_t handle) {
 }
 
 int agm_session_open(uint32_t session_id, enum agm_session_mode sess_mode, uint64_t *handle) {
-    ALOGV("%s  handle = %p , *handle = %llx", __func__, handle, (unsigned long long)*handle);
+    ALOGV("%s  handle = %p , *handle = %llx", __func__, (void *) handle, (unsigned long long) *handle);
     auto client = getAgm();
     RETURN_IF_AGM_SERVICE_NOT_REGISTERED(client);
 
@@ -230,7 +230,7 @@ int agm_session_open(uint32_t session_id, enum agm_session_mode sess_mode, uint6
 
     *handle = convertAidlHandleToLegacy(aidlHandle);
     auto ret = statusTFromBinderStatus(aidlStatus);
-    ALOGV("%s Received handle = %llx, ret %d", __func__, (unsigned long long)*handle, ret);
+    ALOGV("%s Received  handle = %p , *handle = %llx, ret %d", __func__,(void *) handle, (unsigned long long)*handle, ret);
 
     return ret;
 }
@@ -344,7 +344,7 @@ int agm_session_get_params(uint32_t session_id, void *payload, size_t size) {
     ALOGV("%s  sessionId %d  size %zu ", __func__, session_id, size);
     auto client = getAgm();
 
-    if (size == 0) {
+    if (size <= 0) {
         ALOGE("%s  sessionId %d : Invalid input size %zu ", __func__, session_id, size);
         return -EINVAL;
     }
@@ -430,7 +430,7 @@ int agm_set_params_to_acdb_tunnel(void *payload, size_t size) {
 }
 
 int agm_get_params_from_acdb_tunnel(void *payload, size_t *size) {
-    ALOGV("%s size = %zu", __func__, *size);
+    ALOGV("%s size = %p", __func__, size);
     auto client = getAgm();
     RETURN_IF_AGM_SERVICE_NOT_REGISTERED(client);
 

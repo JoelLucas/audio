@@ -36,6 +36,7 @@
 #include <agm/agm_api.h>
 #include <cutils/properties.h>
 #include <unistd.h>
+#include <inttypes.h>
 #include <dlfcn.h>
 #include <mutex>
 #include <iostream>
@@ -3983,11 +3984,11 @@ int ResourceManager::increaseStreamUserCounter(Stream* s)
         it->second.second) {
         if (0 == it->second.first) {
             s->waitStreamSmph();
-            PAL_DBG(LOG_TAG, "stream %p in use", s);
+            PAL_VERBOSE(LOG_TAG, "stream %p in use", s);
         }
-        PAL_DBG(LOG_TAG, "stream %p counter was %d", s, it->second.first);
+        PAL_VERBOSE(LOG_TAG, "stream %p counter was %d", s, it->second.first);
         it->second.first = it->second.first + 1;
-        PAL_DBG(LOG_TAG, "stream %p counter increased to %d", s, it->second.first);
+        PAL_VERBOSE(LOG_TAG, "stream %p counter increased to %d", s, it->second.first);
         return 0;
     } else {
         PAL_ERR(LOG_TAG, "stream %p is not found or inactive.", s);
@@ -4001,7 +4002,7 @@ int ResourceManager::decreaseStreamUserCounter(Stream* s)
     printStreamUserCounter(s);
     it = mActiveStreamUserCounter.find(s);
     if (it != mActiveStreamUserCounter.end()) {
-        PAL_DBG(LOG_TAG, "stream %p counter was %d", s, it->second.first);
+        PAL_VERBOSE(LOG_TAG, "stream %p counter was %d", s, it->second.first);
         if (0 == it->second.first) {
             PAL_ERR(LOG_TAG, "counter of stream %p has already been 0.", s);
             return -EINVAL;
@@ -4009,10 +4010,10 @@ int ResourceManager::decreaseStreamUserCounter(Stream* s)
 
         it->second.first = it->second.first - 1;
         if (0 == it->second.first) {
-            PAL_DBG(LOG_TAG, "stream %p not in use", s);
+            PAL_VERBOSE(LOG_TAG, "stream %p not in use", s);
             s->postStreamSmph();
         }
-        PAL_DBG(LOG_TAG, "stream %p counter decreased to %d", s, it->second.first);
+        PAL_VERBOSE(LOG_TAG, "stream %p counter decreased to %d", s, it->second.first);
         return 0;
     } else {
         PAL_ERR(LOG_TAG, "stream %p is not found.", s);
@@ -8200,7 +8201,7 @@ int ResourceManager::findActiveStreamsNotInDisconnectList(
 
     rm->getActiveStream_l(activeStreams, devObj);
 
-    PAL_DBG(LOG_TAG, "activeStreams size = %d, device: %s", activeStreams.size(),
+    PAL_DBG(LOG_TAG, "activeStreams size = %zu, device: %s", activeStreams.size(),
             deviceNameLUT.at((pal_device_id_t)devObj->getSndDeviceId()).c_str());
 
     for (sIter = activeStreams.begin(); sIter != activeStreams.end(); sIter++) {
@@ -9830,7 +9831,7 @@ int32_t ResourceManager::a2dpReconfig()
         usleep(maxLatencyMs * 1000 * latencyMuteFactor);
     }
 
-    forceDeviceSwitch(a2dpDev, &a2dpDattr, activeA2dpStreams);
+    forceDeviceSwitch(a2dpDev, &a2dpDattr);
     mActiveStreamMutex.lock();
     for (sIter = activeA2dpStreams.begin(); sIter != activeA2dpStreams.end(); sIter++) {
         if (((*sIter) != NULL) && isStreamActive(*sIter, mActiveStreams)) {
@@ -10346,12 +10347,24 @@ int32_t ResourceManager::a2dpCaptureResumeFromDummy(pal_device_id_t dev_id)
         mActiveStreamMutex.unlock();
         goto exit;
     }
+    for (sIter = restoredStreams.begin(); sIter != restoredStreams.end(); sIter++) {
+        if (increaseStreamUserCounter(*sIter)) {
+            PAL_ERR(LOG_TAG, "restoredStreams %pk increaseStreamUserCounter failed", *sIter);
+        }
+    }
     mActiveStreamMutex.unlock();
 
     PAL_DBG(LOG_TAG, "restoring a2dp/ble streams");
     status = streamDevSwitch(streamDevDisconnect, streamDevConnect);
     if (status) {
         PAL_ERR(LOG_TAG, "streamDevSwitch failed %d", status);
+        mActiveStreamMutex.lock();
+        for (sIter = restoredStreams.begin(); sIter != restoredStreams.end(); sIter++) {
+            if (decreaseStreamUserCounter(*sIter)) {
+                PAL_ERR(LOG_TAG, "restoredStreams %pk decreaseStreamUserCounter failed", *sIter);
+            }
+        }
+        mActiveStreamMutex.unlock();
         goto exit;
     }
 
@@ -10367,6 +10380,9 @@ int32_t ResourceManager::a2dpCaptureResumeFromDummy(pal_device_id_t dev_id)
                 (*sIter)->a2dpMuted = false;
             }
             (*sIter)->unlockStreamMutex();
+        }
+        if (decreaseStreamUserCounter(*sIter)) {
+            PAL_ERR(LOG_TAG, "restoredStreams %pk decreaseStreamUserCounter failed", *sIter);
         }
     }
     mActiveStreamMutex.unlock();
@@ -12281,7 +12297,7 @@ int ResourceManager::setParameter(uint32_t param_id, void *param_payload,
                     (SoundTriggerOnResourceAvailableCallback)resources_avail->callback;
                 onResourceAvailCookie = resources_avail->cookie;
                 PAL_VERBOSE(LOG_TAG, "setParameter onResourceAvailCb %pk"
-                    " onResourceAvailCookie %pk", onResourceAvailCb, onResourceAvailCookie);
+                    " onResourceAvailCookie %" PRIu64, onResourceAvailCb, onResourceAvailCookie);
             } else {
                 PAL_ERR(LOG_TAG, "Invalid ST resource payload");
                 status = -EINVAL;
@@ -12986,7 +13002,7 @@ int ResourceManager::getStreamInstanceID(Stream *str) {
 done:
                 str->setInstanceId(instanceId);
                 PAL_DBG(LOG_TAG,
-                        "Sensor PCM Data instance id: %d, number of instances: %d",
+                        "Sensor PCM Data instance id: %d, number of instances: %zu",
                         instanceId, PCMDataInstances.size());
             }
             status = instanceId;

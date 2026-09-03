@@ -149,7 +149,7 @@ static int populate_hw_ep_intf_idx(hw_ep_info_t *hw_ep_info, char *intf_idx)
         }
         break;
     default:
-        AGM_LOGE("Unsupported HW endpoint %d\n", hw_ep_info->intf);
+        AGM_LOGE("Unsupported HW endpoint %u\n", hw_ep_info->intf);
         return -EINVAL;
     }
 

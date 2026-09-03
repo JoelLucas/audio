@@ -93,7 +93,7 @@ void ClientInfo::setAgmServerWrapper(AgmServerWrapper *wrapper) {
 
 void ClientInfo::onDeath(void *cookie) {
     ClientInfo *client = static_cast<ClientInfo *>(cookie);
-    ALOGI("Client died (pid): %d", client->getPid());
+    ALOGI("Client died (pid): %llx", (unsigned long long)client->getPid());
     client->onDeath();
 }
 
@@ -348,7 +348,7 @@ std::shared_ptr<ClientInfo> AgmServerWrapper::getClient_l() {
     if (mClients.count(pid) == 0) {
         mClients[pid] = std::make_shared<ClientInfo>(pid);
         ClientInfo::setAgmServerWrapper(this);
-        ALOGI("%s new client pid %d total clients %zu ", __func__, pid, mClients.size());
+        ALOGI("%s new client pid %d, total clients %zu ", __func__, pid, mClients.size());
     }
     return mClients[pid];
 }
@@ -400,8 +400,8 @@ AgmServerWrapper::~AgmServerWrapper() {
         const std::shared_ptr<IAGMCallback> &in_callback, int32_t in_sessionId,
         int32_t in_eventType, bool in_register, int64_t in_clientData) {
     std::lock_guard<std::mutex> guard(mLock);
-    ALOGV("%s called with sessionId = %d register %d eventType %d", __func__,
-          in_sessionId, in_register, in_eventType);
+    ALOGV("%s called with sessionId = %llx register %d eventType %d", __func__,
+          (unsigned long long)in_sessionId, in_register, in_eventType);
 
     auto client = getClient_l();
     if (in_register)
@@ -630,7 +630,7 @@ AgmServerWrapper::~AgmServerWrapper() {
                                                              const std::vector<uint8_t> &in_buff,
                                                              int32_t *_aidl_return) {
     size_t count = (size_t)in_buff.size();
-    ALOGV("%s called with handle = %llx ", __func__, (unsigned long long)in_handle);
+    ALOGV("%s called with handle = %llx, ref_count %zu ", __func__, (unsigned long long)in_handle, count);
 
     auto buffer = VALUE_OR_RETURN(allocate<void>(count));
     memcpy(buffer.get(), in_buff.data(), count);
@@ -744,7 +744,7 @@ AgmServerWrapper::~AgmServerWrapper() {
 
 ::ndk::ScopedAStatus AgmServerWrapper::ipc_agm_aif_set_params(
         int32_t in_aifId, const std::vector<uint8_t> &in_payload) {
-    ALOGV("%s %d aifId %zu", __func__, in_aifId, in_payload.size());
+    ALOGV(" %s: aifId %d size %zu", __func__, in_aifId, in_payload.size());
 
     auto agmLegacyPayload = VALUE_OR_RETURN(allocate<uint8_t>(in_payload.size()));
     memcpy(agmLegacyPayload.get(), in_payload.data(), in_payload.size());

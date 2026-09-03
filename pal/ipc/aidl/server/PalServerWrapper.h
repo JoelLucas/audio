@@ -29,7 +29,7 @@ class StreamInfo {
 
   public:
     StreamInfo(int64_t handle) : mHandle(handle) {
-        ALOGI("StreamInfo created for handle %lx", (long)mHandle);
+        ALOGI("StreamInfo created for handle %lx", mHandle);
     }
     ~StreamInfo();
 
@@ -60,12 +60,12 @@ class CallbackInfo {
     CallbackInfo(const std::shared_ptr<IPALCallback> &callback, int64_t clientData) {
         mCallback = callback;
         mClientData = clientData;
-        ALOGV("%s, callback %p clientData %lx", __func__, callback.get(), (long)clientData);
+        ALOGV("%s, callback %p handle %lx clientData %llu", __func__, callback.get(), clientData);
     }
 
     ~CallbackInfo() {
-        ALOGV("%s, callback %p handle %lx clientData %lx", __func__, mCallback.get(),
-              (long)mHandle, (long)mClientData);
+        ALOGV("%s, callback %p handle %lx clientData %ld", __func__, mCallback.get(), mHandle,
+              mClientData);
         if (mEfGroup) {
             EventFlag::deleteEventFlag(&mEfGroup);
         }

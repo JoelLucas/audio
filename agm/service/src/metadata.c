@@ -75,16 +75,16 @@
 
 void metadata_print(struct agm_meta_data_gsl* metadata)
 {
-    size_t i, count = metadata->gkv.num_kvs;
+    int i, count = metadata->gkv.num_kvs;
     AGM_LOGD("*************************Metadata*************************\n");
-    AGM_LOGD("GKV size:%zu\n", count);
+    AGM_LOGD("GKV size:%d\n", count);
     for (i = 0; i < count; i++) {
         AGM_LOGD("key:0x%x, value:0x%x ", metadata->gkv.kv[i].key,
                                        metadata->gkv.kv[i].value);
     }
 
     count = metadata->ckv.num_kvs;
-    AGM_LOGD("\nCKV count:%zu\n", count);
+    AGM_LOGD("\nCKV count:%d\n", count);
     for (i = 0; i < count; i++) {
         AGM_LOGD("key:0x%x, value:0x%x ", metadata->ckv.kv[i].key,
                                        metadata->ckv.kv[i].value);
@@ -92,7 +92,7 @@ void metadata_print(struct agm_meta_data_gsl* metadata)
     AGM_LOGD("\n");
 
     AGM_LOGD("Property ID:%d\n", metadata->sg_props.prop_id);
-    AGM_LOGD("property count:%u\n", metadata->sg_props.num_values);
+    AGM_LOGD("property count:%d\n", metadata->sg_props.num_values);
 
     count = metadata->sg_props.num_values;
     AGM_LOGD("Property Values: ");
@@ -107,7 +107,7 @@ void metadata_print(struct agm_meta_data_gsl* metadata)
 static void metadata_remove_dup(
        struct agm_meta_data_gsl* meta_data) {
 
-    size_t i, j, k, count;
+    int i, j, k, count;
 
     //remove duplicate gkvs
     count = meta_data->gkv.num_kvs;
@@ -163,7 +163,7 @@ static void metadata_remove_dup(
 void metadata_update_cal(struct agm_meta_data_gsl *meta_data,
                                      struct agm_key_vector_gsl *ckv)
 {
-    size_t i, j;
+    int i, j;
 
     if (!meta_data || !ckv) {
         AGM_LOGE("Invalid params\n");
@@ -221,7 +221,7 @@ struct agm_meta_data_gsl* metadata_merge(int num, ...)
 
     if ((merged->gkv.num_kvs > MAX_KVPAIR_PROPS) || (merged->ckv.num_kvs > MAX_KVPAIR_PROPS)
                                              || (merged->sg_props.num_values > MAX_KVPAIR_PROPS)) {
-        AGM_LOGE("Num GKVs %zu Num CKVs %zu Num Props %u more than expected: %d", merged->gkv.num_kvs,
+        AGM_LOGE("Num GKVs %zu Num CKVs %zu Num Props %d more than expected: %d", merged->gkv.num_kvs,
                                 merged->ckv.num_kvs, merged->sg_props.num_values, MAX_KVPAIR_PROPS);
         free(merged);
         return NULL;
@@ -300,7 +300,7 @@ int metadata_copy(struct agm_meta_data_gsl *dest, uint32_t size,
     }
     min_req_len += sizeof(uint32_t);
     if (size < min_req_len) {
-        AGM_LOGE("size should be atleast %zu size for GKV\n", sizeof(uint32_t));
+        AGM_LOGE("size should be at least %lu size for GKV\n", (unsigned long)sizeof(uint32_t));
         ret = -EINVAL;
         goto done;
 
@@ -369,7 +369,7 @@ int metadata_copy(struct agm_meta_data_gsl *dest, uint32_t size,
     }
     dest->sg_props.num_values = NUM_PROPS(metadata);
     if (dest->sg_props.num_values > MAX_KVPAIR_PROPS) {
-        AGM_LOGE("Num Props %u more than expected: %d",dest->sg_props.num_values, MAX_KVPAIR_PROPS);
+        AGM_LOGE("Num Props %d more than expected: %d",dest->sg_props.num_values, MAX_KVPAIR_PROPS);
         ret = -EINVAL;
         goto free_metadata;
     }

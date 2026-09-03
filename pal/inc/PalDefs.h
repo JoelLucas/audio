@@ -1080,6 +1080,7 @@ typedef enum {
     PAL_PARAM_ID_ASR_SET_PARAM = 82,
     PAL_PARAM_ID_HAPTICS_MODE = 83,
     PAL_PARAM_ID_ULTRASOUND_SET_GAIN = 84,
+    PAL_PARAM_ID_FORCE_RECOGNITION = 85,
 } pal_param_id_type_t;
 
 /** HDMI/DP */
